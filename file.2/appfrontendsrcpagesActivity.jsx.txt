@@ -1,0 +1,35 @@
+/app/frontend/src/pages/Activity.jsx
+
+import React from 'react';
+import { useGame } from '../context/GameContext';
+import { ChevronLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
+const Activity = () => {
+  const { bets } = useGame();
+  const nav = useNavigate();
+  return (
+    <div>
+      <div className="game-header">
+        <button className="icon-btn" onClick={() => nav('/')}><ChevronLeft size={18} /></button>
+        <div className="title">Activity</div>
+      </div>
+      <div className="section-title">My bets ({bets.length})</div>
+      <div style={{margin:'0 12px 16px', background:'#fff', borderRadius:12, overflow:'hidden'}}>
+        {bets.length === 0 && <div style={{padding:20, color:'#8a8a94', textAlign:'center'}}>No activity yet.</div>}
+        {bets.map((b) => (
+          <div key={b.id} style={{padding:'12px 14px', borderBottom:'1px solid #f2f2f5'}}>
+            <div style={{display:'flex', justifyContent:'space-between'}}>
+              <div style={{fontWeight:700, fontSize:13}}>{b.gameKey.toUpperCase()} {b.duration}</div>
+              <div style={{fontSize:12, color: b.status==='won' ? '#17a75f' : b.status==='lost' ? '#d13c3c' : '#8a8a94', textTransform:'capitalize', fontWeight:700}}>{b.status}</div>
+            </div>
+            <div style={{fontSize:12, color:'#8a8a94', marginTop:2}}>Period {b.period} • Bet on {b.type}={String(b.value)} • ₹{b.amount.toFixed(2)}</div>
+            {b.result && <div style={{fontSize:12, marginTop:2}}>Result: <b>{b.result.number}</b> • {b.result.colors.join('+')} • {b.result.size} {b.status==='won' && <span style={{color:'#17a75f', fontWeight:700}}>• +₹{b.payout.toFixed(2)}</span>}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default Activity;

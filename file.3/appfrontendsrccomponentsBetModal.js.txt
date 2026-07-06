@@ -1,0 +1,79 @@
+/app/frontend/src/components/BetModal.jsx
+
+import React, { useState } from 'react';
+import { X, Minus, Plus } from 'lucide-react';
+
+const MULTIPLIERS = [1, 5, 10, 20, 50, 100];
+const AMOUNTS = [1, 10, 100, 1000];
+
+// Returns color for label preview
+const previewColor = (type, value) => {
+  if (type === 'color') return value === 'red' ? '#e13a3a' : value === 'green' ? '#17a75f' : '#8a3cff';
+  if (type === 'size') return value === 'big' ? '#e17a1a' : '#2b8fd6';
+  if (type === 'number') {
+    const n = Number(value);
+    if (n === 0) return '#e13a3a';
+    if (n === 5) return '#17a75f';
+    return n % 2 === 0 ? '#e13a3a' : '#17a75f';
+  }
+  return '#d13c3c';
+};
+
+const BetModal = ({ open, onClose, onConfirm, type, value, gameLabel }) => {
+  const [amount, setAmount] = useState(1);
+  const [multiplier, setMultiplier] = useState(1);
+  if (!open) return null;
+
+  const total = amount * multiplier;
+
+  const label = type === 'color' ? String(value).toUpperCase()
+    : type === 'number' ? `Number ${value}`
+    : type === 'size' ? String(value).toUpperCase() : '';
+
+  return (
+    <div style={{position:'fixed', inset:0, background:'rgba(0,0,0,0.5)', zIndex:100, display:'flex', alignItems:'flex-end', justifyContent:'center'}} onClick={onClose}>
+      <div style={{width:'100%', maxWidth:480, background:'#fff', borderRadius:'18px 18px 0 0'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="bet-modal-title" style={{background: `linear-gradient(180deg, ${previewColor(type,value)}, ${previewColor(type,value)}dd)`}}>
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+            <div>{gameLabel}</div>
+            <button onClick={onClose}><X size={18} color="#fff"/></button>
+          </div>
+          <div style={{marginTop:8, fontSize:13, opacity:.95}}>Select {label}</div>
+        </div>
+
+        <div style={{padding: '14px 16px 20px'}}>
+          <div style={{fontSize:13, color:'#5a5a66', fontWeight:600}}>Balance</div>
+          <div style={{display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:8, marginTop:6}}>
+            {AMOUNTS.map((a) => (
+              <button key={a} onClick={() => setAmount(a)} style={{padding:'10px 0', borderRadius:8, fontWeight:700, background: amount===a ? '#d13c3c' : '#f4f4f8', color: amount===a ? '#fff':'#1c1c22'}}>₹{a}</button>
+            ))}
+          </div>
+
+          <div style={{marginTop:14, display:'flex', alignItems:'center', gap:10}}>
+            <div style={{fontSize:13, fontWeight:600, color:'#5a5a66'}}>Quantity</div>
+            <div style={{display:'flex', alignItems:'center', gap:6, marginLeft:'auto'}}>
+              <button onClick={() => setMultiplier((m) => Math.max(1, m-1))} style={{width:30, height:30, borderRadius:8, background:'#f4f4f8'}}><Minus size={14}/></button>
+              <input value={multiplier} onChange={(e) => setMultiplier(Math.max(1, Number(e.target.value)||1))} style={{width:60, textAlign:'center', border:'1px solid #e6e6ec', borderRadius:8, padding:'6px 0', fontWeight:700}}/>
+              <button onClick={() => setMultiplier((m) => m+1)} style={{width:30, height:30, borderRadius:8, background:'#f4f4f8'}}><Plus size={14}/></button>
+            </div>
+          </div>
+
+          <div style={{marginTop:10}} className="mult-row">
+            {MULTIPLIERS.map((m) => (
+              <button key={m} className={`mult-chip ${multiplier===m ? 'active':''}`} onClick={() => setMultiplier(m)}>X{m}</button>
+            ))}
+          </div>
+
+          <div style={{marginTop:14, display:'flex', gap:10}}>
+            <button onClick={onClose} style={{flex:1, padding:'12px 0', borderRadius:12, background:'#f4f4f8', fontWeight:700}}>Cancel</button>
+            <button onClick={() => onConfirm({ amount, multiplier })} style={{flex:2, padding:'12px 0', borderRadius:12, background: previewColor(type,value), color:'#fff', fontWeight:800}}>
+              Total ₹{total.toFixed(2)}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BetModal;

@@ -1,0 +1,53 @@
+/app/frontend/src/App.js
+
+import React from 'react';
+import './App.css';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { GameProvider, useGame } from './context/GameContext';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import WinGo from './pages/WinGo';
+import K3 from './pages/K3';
+import FiveD from './pages/FiveD';
+import TrxWinGo from './pages/TrxWinGo';
+import Wallet from './pages/Wallet';
+import Account from './pages/Account';
+import Activity from './pages/Activity';
+import BottomNav from './components/BottomNav';
+import { Toaster } from './components/ui/toaster';
+
+const Protected = ({ children }) => {
+  const { user } = useGame();
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+};
+
+const Shell = ({ children }) => (
+  <div className="app-shell">
+    <div className="app-frame">{children}<BottomNav /></div>
+  </div>
+);
+
+function App() {
+  return (
+    <GameProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Protected><Shell><Home /></Shell></Protected>} />
+          <Route path="/activity" element={<Protected><Shell><Activity /></Shell></Protected>} />
+          <Route path="/wallet" element={<Protected><Shell><Wallet /></Shell></Protected>} />
+          <Route path="/account" element={<Protected><Shell><Account /></Shell></Protected>} />
+          <Route path="/game/wingo" element={<Protected><Shell><WinGo /></Shell></Protected>} />
+          <Route path="/game/k3" element={<Protected><Shell><K3 /></Shell></Protected>} />
+          <Route path="/game/5d" element={<Protected><Shell><FiveD /></Shell></Protected>} />
+          <Route path="/game/trx" element={<Protected><Shell><TrxWinGo /></Shell></Protected>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <Toaster />
+      </BrowserRouter>
+    </GameProvider>
+  );
+}
+
+export default App;

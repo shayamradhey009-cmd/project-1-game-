@@ -1,0 +1,74 @@
+/app/frontend/src/mock/mock.js
+
+// Mock data for 91Club-style color prediction game
+
+export const DEMO_START_BALANCE = 10000;
+
+export const GAME_TABS = [
+  { key: 'wingo', label: 'Win Go', icon: 'Dices', color: '#f65460' },
+  { key: 'k3', label: 'K3', icon: 'Dice5', color: '#f8b13c' },
+  { key: '5d', label: '5D', icon: 'Hash', color: '#5f6ce0' },
+  { key: 'trx', label: 'Trx Win Go', icon: 'Coins', color: '#40ad72' },
+];
+
+export const DURATIONS = [
+  { key: '30s', seconds: 30, label: 'Win Go 30sec' },
+  { key: '1m', seconds: 60, label: 'Win Go 1Min' },
+  { key: '3m', seconds: 180, label: 'Win Go 3Min' },
+  { key: '5m', seconds: 300, label: 'Win Go 5Min' },
+];
+
+// Number color mapping like 91club
+// 0 => red + violet, 5 => green + violet, odd => green, even => red
+export const getNumberColors = (n) => {
+  if (n === 0) return ['red', 'violet'];
+  if (n === 5) return ['green', 'violet'];
+  return [n % 2 === 0 ? 'red' : 'green'];
+};
+
+export const getBigSmall = (n) => (n >= 5 ? 'Big' : 'Small');
+
+// Generate mock history rounds
+const genPeriod = (base, offset) => {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}${mm}${dd}1000${String(base - offset).padStart(4, '0')}`;
+};
+
+export const generateMockHistory = (count = 30, base = 5432) => {
+  const arr = [];
+  for (let i = 0; i < count; i++) {
+    const n = Math.floor(Math.random() * 10);
+    arr.push({
+      period: genPeriod(base, i),
+      number: n,
+      colors: getNumberColors(n),
+      size: getBigSmall(n),
+    });
+  }
+  return arr;
+};
+
+export const BANNERS = [
+  { id: 1, title: 'Welcome Bonus', subtitle: 'Get ₹500 free credits', bg: 'linear-gradient(135deg,#ff4d4f,#ff8f6b)' },
+  { id: 2, title: 'Daily Rewards', subtitle: 'Sign in every day', bg: 'linear-gradient(135deg,#ffb347,#ffcc33)' },
+  { id: 3, title: 'VIP Program', subtitle: 'Level up for more perks', bg: 'linear-gradient(135deg,#3b6bff,#6ea8ff)' },
+];
+
+export const LOTTERY_CATEGORIES = [
+  { key: 'lottery', label: 'Lottery', desc: 'Fair & Fun' },
+  { key: 'slots', label: 'Slots', desc: 'Popular' },
+  { key: 'sports', label: 'Sports', desc: 'Live matches' },
+  { key: 'casino', label: 'Casino', desc: 'Live dealers' },
+  { key: 'rummy', label: 'Rummy', desc: 'Card games' },
+  { key: 'fishing', label: 'Fishing', desc: 'Arcade fun' },
+];
+
+export const WINNERS_FEED = Array.from({ length: 10 }).map((_, i) => ({
+  id: i,
+  user: `Mem***${1000 + i}`,
+  game: ['Win Go 1Min', 'K3 1Min', '5D 1Min', 'Trx 1Min'][i % 4],
+  amount: (Math.random() * 5000 + 200).toFixed(2),
+}));

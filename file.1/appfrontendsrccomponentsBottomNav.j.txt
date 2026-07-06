@@ -1,0 +1,35 @@
+/app/frontend/src/components/BottomNav.jsx
+
+import React from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Home, ClipboardList, Trophy, Wallet, User } from 'lucide-react';
+
+const BottomNav = () => {
+  const loc = useLocation();
+  const isActive = (p) => loc.pathname === p;
+  return (
+    <nav className="bottom-nav">
+      <NavLink to="/" className={isActive('/') ? 'active' : ''}>
+        <Home size={20} />
+        <span>Home</span>
+      </NavLink>
+      <NavLink to="/activity" className={isActive('/activity') ? 'active' : ''}>
+        <ClipboardList size={20} />
+        <span>Activity</span>
+      </NavLink>
+      <NavLink to="/game/wingo" className={loc.pathname.startsWith('/game') ? 'active' : ''}>
+        <div className="center-fab"><Trophy size={22} /></div>
+      </NavLink>
+      <NavLink to="/wallet" className={isActive('/wallet') ? 'active' : ''}>
+        <Wallet size={20} />
+        <span>Wallet</span>
+      </NavLink>
+      <NavLink to="/account" className={isActive('/account') ? 'active' : ''}>
+        <User size={20} />
+        <span>Account</span>
+      </NavLink>
+    </nav>
+  );
+};
+
+export default BottomNav;

@@ -1,0 +1,112 @@
+/app/frontend/src/context/GameContext.jsx
+
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { DEMO_START_BALANCE, generateMockHistory, getNumberColors, getBigSmall } from '../mock/mock';
+
+const GameContext = createContext(null);
+
+export const useGame = () => useContext(GameContext);
+
+const STORAGE_KEY = '91clone_state_v1';
+
+const loadState = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+};
+
+const saveState = (s) => localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+
+export const GameProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [balance, setBalance] = useState(DEMO_START_BALANCE);
+  const [bets, setBets] = useState([]); // pending or resolved bets
+  const [historyByGame, setHistoryByGame] = useState({
+    'wingo-30s': generateMockHistory(30, 5432),
+    'wingo-1m': generateMockHistory(30, 3210),
+    'wingo-3m': generateMockHistory(30, 2110),
+    'wingo-5m': generateMockHistory(30, 1050),
+  });
+
+  // Hydrate
+  useEffect(() => {
+    const s = loadState();
+    if (s) {
+      if (s.user) setUser(s.user);
+      if (typeof s.balance === 'number') setBalance(s.balance);
+      if (Array.isArray(s.bets)) setBets(s.bets);
+    }
+  }, []);
+
+  useEffect(() => {
+    saveState({ user, balance, bets });
+  }, [user, balance, bets]);
+
+  const login = (username) => {
+    const u = { username, id: 'MEM' + Math.floor(Math.random() * 90000 + 10000), joinedAt: Date.now() };
+    setUser(u);
+    return u;
+  };
+  const logout = () => setUser(null);
+
+  const resetDemo = () => {
+    setBalance(DEMO_START_BALANCE);
+    setBets([]);
+  };
+
+  // Place bet: type = 'color'|'number'|'size', value, amount, multiplier
+  const placeBet = useCallback(({ gameKey, duration, period, type, value, amount, multiplier = 1 }) => {
+    const total = amount * multiplier;
+    if (total > balance) return { ok: false, error: 'Insufficient balance' };
+    setBalance((b) => b - total);
+    const bet = {
+      id: 'B' + Date.now() + Math.floor(Math.random() * 999),
+      gameKey, duration, period, type, value, amount: total, multiplier,
+      createdAt: Date.now(), status: 'pending', payout: 0, result: null,
+    };
+    setBets((prev) => [bet, ...prev]);
+    return { ok: true, bet };
+  }, [balance]);
+
+  // Resolve all pending bets for a period with a result number
+  const resolvePeriod = useCallback(({ gameKey, duration, period, number }) => {
+    const colors = getNumberColors(number);
+    const size = getBigSmall(number);
+    // update history
+    const histKey = `${gameKey}-${duration}`;
+    setHistoryByGame((prev) => {
+      const list = prev[histKey] ? [...prev[histKey]] : [];
+      // avoid duplicates
+      if (!list.find((r) => r.period === period)) {
+        list.unshift({ period, number, colors, size });
+      }
+      return { ...prev, [histKey]: list.slice(0, 50) };
+    });
+
+    let totalPayout = 0;
+    setBets((prev) => prev.map((b) => {
+      if (b.status !== 'pending' || b.period !== period || b.gameKey !== gameKey || b.duration !== duration) return b;
+      let win = false; let mult = 0;
+      if (b.type === 'color') {
+        if (b.value === 'violet' && colors.includes('violet')) { win = true; mult = 4.5; }
+        else if ((b.value === 'red' || b.value === 'green') && colors.includes(b.value)) {
+          // pure red/green pays 2x; when 0 or 5 (mixed with violet) pays 1.5x
+          win = true; mult = (number === 0 || number === 5) ? 1.5 : 2;
+        }
+      } else if (b.type === 'number') {
+        if (Number(b.value) === number) { win = true; mult = 9; }
+      } else if (b.type === 'size') {
+        if (b.value === size.toLowerCase()) { win = true; mult = 2; }
+      }
+      const payout = win ? +(b.amount * mult).toFixed(2) : 0;
+      if (win) totalPayout += payout;
+      return { ...b, status: win ? 'won' : 'lost', payout, result: { number, colors, size } };
+    }));
+    if (totalPayout > 0) setBalance((bal) => +(bal + totalPayout).toFixed(2));
+  }, []);
+
+  const value = { user, login, logout, balance, setBalance, resetDemo, bets, placeBet, resolvePeriod, historyByGame };
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+};

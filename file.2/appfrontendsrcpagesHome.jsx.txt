@@ -1,0 +1,105 @@
+/app/frontend/src/pages/Home.jsx
+
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useGame } from '../context/GameContext';
+import { BANNERS, LOTTERY_CATEGORIES, GAME_TABS, WINNERS_FEED } from '../mock/mock';
+import { Bell, Headphones, Volume2, Dices, Dice5, Hash, Coins, ChevronRight, Sparkles, Trophy } from 'lucide-react';
+
+const iconMap = { Dices, Dice5, Hash, Coins };
+
+const Home = () => {
+  const nav = useNavigate();
+  const { user, balance } = useGame();
+  const [slide, setSlide] = useState(0);
+  useEffect(() => { const t = setInterval(() => setSlide((s) => (s + 1) % BANNERS.length), 3500); return () => clearInterval(t); }, []);
+
+  return (
+    <div>
+      <div className="home-hero">
+        <div style={{display:'flex', alignItems:'center', justifyContent:'space-between'}}>
+          <div className="home-brand">
+            <Trophy size={20} />
+            <span>91<span style={{color:'#ffd25a'}}>C</span>CLUB</span>
+          </div>
+          <div style={{display:'flex', gap:8}}>
+            <div className="icon-btn"><Volume2 size={16} /></div>
+            <div className="icon-btn"><Bell size={16} /></div>
+            <div className="icon-btn"><Headphones size={16} /></div>
+          </div>
+        </div>
+
+        <div className="hero-slider" style={{background: BANNERS[slide].bg}}>
+          <div className="hero-slide">
+            <div style={{fontSize:12, opacity:.9}}>Featured</div>
+            <div style={{fontSize:20, fontWeight:800, marginTop:4}}>{BANNERS[slide].title}</div>
+            <div style={{fontSize:13, opacity:.9, marginTop:2}}>{BANNERS[slide].subtitle}</div>
+            <div style={{marginTop:10, display:'flex', gap:6}}>
+              {BANNERS.map((_, i) => <div key={i} style={{width: i===slide?18:6, height:6, borderRadius:3, background:'#fff', opacity: i===slide?1:.5}}/>) }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="balance-pill">
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94'}}>Welcome, {user?.username}</div>
+          <div className="amt">₹{balance.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+        </div>
+        <button onClick={() => nav('/wallet')} className="chip" style={{background:'linear-gradient(180deg,#ff6a6a,#d63838)', color:'#fff', padding:'8px 12px', fontWeight:700}}>
+          <Sparkles size={14} /> Wallet
+        </button>
+      </div>
+
+      <div className="section-title">Lottery</div>
+      <div style={{padding:'0 12px 6px'}}>
+        <div style={{display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:10}}>
+          {GAME_TABS.map((g) => {
+            const Icon = iconMap[g.icon];
+            return (
+              <div key={g.key} className="game-card" style={{margin:0}} onClick={() => nav(`/game/${g.key}`)}>
+                <div className="avatar" style={{background:`linear-gradient(135deg, ${g.color}, ${g.color}dd)`}}>
+                  <Icon size={26} />
+                </div>
+                <div>
+                  <div style={{fontWeight:700}}>{g.label}</div>
+                  <div style={{fontSize:12, color:'#8a8a94'}}>Guess &amp; win instantly</div>
+                </div>
+                <ChevronRight size={18} color="#c2c2cc" />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="section-title">Popular</div>
+      <div className="cat-grid">
+        {LOTTERY_CATEGORIES.map((c, i) => (
+          <div key={c.key} className="cat-tile" onClick={() => nav('/game/wingo')}>
+            <div className="thumb" style={{background: ['#f95959','#f8b13c','#5f6ce0','#40ad72','#a54bff','#20c0e0'][i%6]}}>
+              {['L','S','SP','C','R','F'][i]}
+            </div>
+            <div style={{fontWeight:700, fontSize:13}}>{c.label}</div>
+            <div style={{fontSize:11, color:'#8a8a94'}}>{c.desc}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="section-title">Winning Information</div>
+      <div style={{padding:'0 0 10px'}}>
+        {WINNERS_FEED.slice(0,6).map((w) => (
+          <div key={w.id} className="winner-row">
+            <div style={{width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#ffd25a,#f8b13c)', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:800}}>{w.user[3]}</div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:13, fontWeight:600}}>{w.user}</div>
+              <div style={{fontSize:11, color:'#8a8a94'}}>Won on {w.game}</div>
+            </div>
+            <div style={{color:'#17a75f', fontWeight:800}}>₹{w.amount}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default Home;

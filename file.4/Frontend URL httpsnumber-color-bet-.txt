@@ -1,0 +1,48 @@
+Frontend URL: https://number-color-bet-2.preview.emergentagent.com/login Navigation attempt 1/3 (timeout=10000ms) Login screenshot OK Home OK WinGo OK Found 3 images Analyze the results and take appropriate action. Console logs saved: /root/.emergent/automation_output/20260706_091045/console_20260706_091045.log
+
+
+
+
+ 
+Action: Screenshotting https://number-color-bet-2.preview.emergentagent.com/login
+Observation: Frontend URL: https://number-color-bet-2.preview.emergentagent.com/login
+Navigation attempt 1/3 (timeout=10000ms)
+Login screenshot OK
+Home OK
+WinGo OK
+Found 3 images
+Analyze the results and take appropriate action.
+Console logs saved: /root/.emergent/automation_output/20260706_091045/console_20260706_091045.log
+
+
+
+ The app is looking great and matching the 91Club design closely. Let me verify a bet flow works end-to-end.
+Action: Screenshotting https://number-color-bet-2.preview.emergentagent.com/game/wingo
+Observation: Frontend URL: https://number-color-bet-2.preview.emergentagent.com/game/wingo
+Navigation attempt 1/3 (timeout=10000ms)
+ERROR: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("text=Green").first
+
+Found 1 images
+Analyze the results and take appropriate action.
+Console logs saved: /root/.emergent/automation_output/20260706_091109/console_20260706_091109.log
+
+
+
+
+ 
+The redirect happened because localStorage was cleared. In the previous session all pages worked. Let me do one combined flow test to confirm the bet works.
+Action: Screenshotting https://number-color-bet-2.preview.emergentagent.com/login
+Observation: Frontend URL: https://number-color-bet-2.preview.emergentagent.com/login
+Navigation attempt 1/3 (timeout=10000ms)
+ERROR: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("text=Green").first
+
+Found 1 images
+Analyze the results and take appropriate action.
+Console logs saved: /root/.emergent/automation_output/20260706_091201/console_20260706_091201.log
+
+
+

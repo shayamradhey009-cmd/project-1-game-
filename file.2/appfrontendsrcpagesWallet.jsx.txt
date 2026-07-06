@@ -1,0 +1,63 @@
+/app/frontend/src/pages/Wallet.jsx
+
+import React from 'react';
+import { useGame } from '../context/GameContext';
+import { ChevronLeft, RefreshCcw, TrendingUp, TrendingDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+
+const Wallet = () => {
+  const { balance, bets, resetDemo } = useGame();
+  const nav = useNavigate();
+  const wins = bets.filter((b) => b.status === 'won').reduce((s, b) => s + b.payout, 0);
+  const losses = bets.filter((b) => b.status === 'lost').reduce((s, b) => s + b.amount, 0);
+
+  return (
+    <div>
+      <div className="game-header">
+        <button className="icon-btn" onClick={() => nav('/')}><ChevronLeft size={18} /></button>
+        <div className="title">Wallet</div>
+      </div>
+
+      <div style={{margin:'12px', background:'linear-gradient(135deg,#ff6a6a,#d63838)', color:'#fff', borderRadius:16, padding:16, boxShadow:'0 10px 20px rgba(214,56,56,.25)'}}>
+        <div style={{fontSize:12, opacity:.9}}>Demo Balance</div>
+        <div style={{fontSize:28, fontWeight:800, marginTop:4}}>₹{balance.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+        <div style={{display:'flex', gap:10, marginTop:14}}>
+          <button onClick={resetDemo} style={{flex:1, padding:'10px 0', background:'#fff', color:'#d13c3c', borderRadius:10, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
+            <RefreshCcw size={14}/> Reset to ₹10,000
+          </button>
+        </div>
+      </div>
+
+      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, padding:'0 12px'}}>
+        <div style={{background:'#fff', borderRadius:14, padding:14}}>
+          <div style={{color:'#8a8a94', fontSize:12}}>Total Wins</div>
+          <div style={{color:'#17a75f', fontWeight:800, fontSize:20, marginTop:4, display:'flex', alignItems:'center', gap:6}}><TrendingUp size={18}/> ₹{wins.toFixed(2)}</div>
+        </div>
+        <div style={{background:'#fff', borderRadius:14, padding:14}}>
+          <div style={{color:'#8a8a94', fontSize:12}}>Total Losses</div>
+          <div style={{color:'#d13c3c', fontWeight:800, fontSize:20, marginTop:4, display:'flex', alignItems:'center', gap:6}}><TrendingDown size={18}/> ₹{losses.toFixed(2)}</div>
+        </div>
+      </div>
+
+      <div className="section-title">Recent bets</div>
+      <div style={{margin:'0 12px 16px', background:'#fff', borderRadius:12, overflow:'hidden'}}>
+        {bets.length === 0 && <div style={{padding:16, color:'#8a8a94', textAlign:'center'}}>No bets yet. Start playing!</div>}
+        {bets.slice(0, 20).map((b) => (
+          <div key={b.id} style={{padding:'12px 14px', display:'flex', alignItems:'center', gap:10, borderBottom:'1px solid #f2f2f5'}}>
+            <div style={{width:36, height:36, borderRadius:10, background:'#fff5f5', color:'#d13c3c', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, textTransform:'uppercase'}}>{b.gameKey[0]}</div>
+            <div style={{flex:1}}>
+              <div style={{fontSize:13, fontWeight:700}}>{b.gameKey.toUpperCase()} {b.duration} • {b.type}={String(b.value)}</div>
+              <div style={{fontSize:11, color:'#8a8a94'}}>Period {b.period}</div>
+            </div>
+            <div style={{textAlign:'right'}}>
+              <div style={{fontWeight:800, color: b.status==='won' ? '#17a75f' : b.status==='lost' ? '#d13c3c' : '#5a5a66'}}>{b.status==='won' ? '+' : b.status==='lost' ? '-' : ''}₹{b.status==='won' ? b.payout.toFixed(2) : b.amount.toFixed(2)}</div>
+              <div style={{fontSize:11, color:'#8a8a94', textTransform:'capitalize'}}>{b.status}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default Wallet;

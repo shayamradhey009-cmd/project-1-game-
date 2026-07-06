@@ -1,0 +1,139 @@
+/app/frontend/src/pages/K3.jsx
+
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, Clock, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6 } from 'lucide-react';
+import { useGame } from '../context/GameContext';
+import BetModal from '../components/BetModal';
+import { useToast } from '../hooks/use-toast';
+import { DURATIONS } from '../mock/mock';
+
+const DiceIcon = ({ n, size = 32 }) => {
+  const map = { 1: Dice1, 2: Dice2, 3: Dice3, 4: Dice4, 5: Dice5, 6: Dice6 };
+  const Ic = map[n] || Dice1;
+  return <Ic size={size} />;
+};
+
+const secondsLeft = (durKey) => {
+  const d = new Date();
+  const sec = d.getSeconds();
+  if (durKey === '30s') return 30 - (sec % 30);
+  const durMin = { '1m': 1, '3m': 3, '5m': 5 }[durKey];
+  const totalSecInCycle = durMin * 60;
+  const secOfHour = d.getMinutes() * 60 + sec;
+  return totalSecInCycle - (secOfHour % totalSecInCycle);
+};
+
+const renderTimer = (secs) => {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return (
+    <div className="timer-digits">
+      <span className="timer-digit">{Math.floor(m/10)}</span>
+      <span className="timer-digit">{m%10}</span>
+      <span style={{alignSelf:'center', fontWeight:800}}>:</span>
+      <span className="timer-digit">{Math.floor(s/10)}</span>
+      <span className="timer-digit">{s%10}</span>
+    </div>
+  );
+};
+
+const K3 = () => {
+  const nav = useNavigate();
+  const { balance, placeBet } = useGame();
+  const { toast } = useToast();
+  const [durKey, setDurKey] = useState('1m');
+  const [secLeft, setSecLeft] = useState(() => secondsLeft('1m'));
+  const [modal, setModal] = useState({ open: false, type: null, value: null });
+  const [history, setHistory] = useState(() => Array.from({length:10}).map(() => {
+    const a=Math.ceil(Math.random()*6), b=Math.ceil(Math.random()*6), c=Math.ceil(Math.random()*6);
+    return { dice: [a,b,c], sum: a+b+c };
+  }));
+
+  useEffect(() => { setSecLeft(secondsLeft(durKey)); }, [durKey]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = secondsLeft(durKey);
+      if (s === 30 || s === 60 || s === 180 || s === 300) {
+        const a=Math.ceil(Math.random()*6), b=Math.ceil(Math.random()*6), c=Math.ceil(Math.random()*6);
+        setHistory((h) => [{ dice:[a,b,c], sum:a+b+c }, ...h].slice(0,15));
+      }
+      setSecLeft(s);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [durKey]);
+
+  const open = (type, value) => setModal({ open: true, type, value });
+  const confirm = ({ amount, multiplier }) => {
+    const res = placeBet({ gameKey: 'k3', duration: durKey, period: 'K3-' + Date.now(), type: modal.type, value: modal.value, amount, multiplier });
+    if (!res.ok) toast({ title: 'Failed', description: res.error });
+    else toast({ title: 'Bet placed', description: `₹${(amount*multiplier).toFixed(2)}` });
+    setModal({ open:false, type:null, value:null });
+  };
+
+  return (
+    <div>
+      <div className="game-header">
+        <button className="icon-btn" onClick={() => nav('/')}><ChevronLeft size={18}/></button>
+        <div className="title">K3</div>
+      </div>
+
+      <div className="balance-pill">
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94'}}>Available balance</div>
+          <div className="amt">₹{balance.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+        </div>
+      </div>
+
+      <div className="duration-row">
+        {DURATIONS.map((d) => (
+          <div key={d.key} className={`duration-card ${durKey===d.key?'active':''}`} onClick={() => setDurKey(d.key)}>
+            <Clock size={18} style={{margin:'0 auto', display:'block'}}/>
+            <div className="lbl">K3</div>
+            <div className="sub">{d.key === '30s' ? '30 sec' : d.key.replace('m',' Min')}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="timer-card">
+        <div><div style={{fontSize:12, color:'#8a8a94'}}>Round</div><div style={{fontWeight:800, fontSize:16}}>Dice roll</div></div>
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94', textAlign:'right'}}>Time remaining</div>
+          {renderTimer(secLeft)}
+        </div>
+      </div>
+
+      <div style={{padding:'0 12px'}}>
+        <div className="bs-row">
+          <div className="bs-btn bs-big" onClick={() => open('size', 'big')}>Big (11-17)</div>
+          <div className="bs-btn bs-small" onClick={() => open('size', 'small')}>Small (4-10)</div>
+        </div>
+        <div style={{display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:8}}>
+          {[1,2,3,4,5,6].map((n) => (
+            <div key={n} onClick={() => open('number', n)} style={{background:'#fff', borderRadius:12, padding:'12px 0', textAlign:'center', boxShadow:'0 2px 6px rgba(0,0,0,0.05)', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:4}}>
+              <div style={{color:'#d13c3c'}}><DiceIcon n={n}/></div>
+              <div style={{fontSize:12, color:'#5a5a66'}}>Bet on {n}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="section-title">History</div>
+      <div className="hist-table">
+        <div className="hist-row head"><div>#</div><div>Dice</div><div>Sum</div><div>B/S</div></div>
+        {history.map((h, i) => (
+          <div key={i} className="hist-row">
+            <div>{i+1}</div>
+            <div style={{display:'flex', gap:4, color:'#d13c3c'}}>{h.dice.map((v,idx) => <DiceIcon key={idx} n={v} size={20}/>)}</div>
+            <div className="hist-num">{h.sum}</div>
+            <div style={{fontWeight:700, color: h.sum>=11 ? '#e17a1a' : '#2b8fd6'}}>{h.sum>=11 ? 'Big' : 'Small'}</div>
+          </div>
+        ))}
+      </div>
+
+      <BetModal open={modal.open} type={modal.type} value={modal.value} gameLabel={`K3 ${durKey}`} onClose={() => setModal({open:false,type:null,value:null})} onConfirm={confirm}/>
+    </div>
+  );
+};
+
+export default K3;

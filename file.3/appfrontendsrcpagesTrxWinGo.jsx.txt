@@ -1,0 +1,160 @@
+/app/frontend/src/pages/TrxWinGo.jsx
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, Clock, Coins } from 'lucide-react';
+import { DURATIONS, getNumberColors } from '../mock/mock';
+import { useGame } from '../context/GameContext';
+import BetModal from '../components/BetModal';
+import { useToast } from '../hooks/use-toast';
+
+const secondsLeft = (durKey) => {
+  const d = new Date();
+  const sec = d.getSeconds();
+  if (durKey === '30s') return 30 - (sec % 30);
+  const durMin = { '1m': 1, '3m': 3, '5m': 5 }[durKey];
+  const totalSecInCycle = durMin * 60;
+  const secOfHour = d.getMinutes() * 60 + sec;
+  return totalSecInCycle - (secOfHour % totalSecInCycle);
+};
+
+const renderTimer = (secs) => {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return (
+    <div className="timer-digits">
+      <span className="timer-digit">{Math.floor(m/10)}</span>
+      <span className="timer-digit">{m%10}</span>
+      <span style={{alignSelf:'center', fontWeight:800}}>:</span>
+      <span className="timer-digit">{Math.floor(s/10)}</span>
+      <span className="timer-digit">{s%10}</span>
+    </div>
+  );
+};
+
+const NumBall = ({ n, onClick }) => {
+  const colors = getNumberColors(n);
+  let cls = 'num-ball ';
+  if (colors.includes('violet') && colors.includes('red')) cls += 'num-mixed-rv';
+  else if (colors.includes('violet') && colors.includes('green')) cls += 'num-mixed-gv';
+  else if (colors.includes('red')) cls += 'num-red';
+  else cls += 'num-green';
+  return <div className={cls} onClick={onClick}>{n}</div>;
+};
+
+const genHash = () => {
+  const chars = '0123456789abcdef';
+  let out = '';
+  for (let i = 0; i < 12; i++) out += chars[Math.floor(Math.random()*chars.length)];
+  return '0x' + out;
+};
+
+const TrxWinGo = () => {
+  const nav = useNavigate();
+  const { balance, placeBet, resolvePeriod, historyByGame, bets } = useGame();
+  const { toast } = useToast();
+  const [durKey, setDurKey] = useState('1m');
+  const [secLeft, setSecLeft] = useState(() => secondsLeft('1m'));
+  const [modal, setModal] = useState({ open: false, type: null, value: null });
+  const [hash, setHash] = useState(genHash());
+  const lastResolvedRef = useRef({});
+  const period = useMemo(() => 'TRX' + Math.floor(Date.now()/1000/(durKey==='30s'?30:durKey==='1m'?60:durKey==='3m'?180:300)), [durKey, secLeft>=1]);
+
+  useEffect(() => { setSecLeft(secondsLeft(durKey)); }, [durKey]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = secondsLeft(durKey);
+      if (s === 30 || s === 60 || s === 180 || s === 300) {
+        setHash(genHash());
+        const number = Math.floor(Math.random() * 10);
+        const prevPeriod = 'TRX' + (Math.floor(Date.now()/1000/(durKey==='30s'?30:durKey==='1m'?60:durKey==='3m'?180:300)) - 1);
+        if (lastResolvedRef.current[durKey] !== prevPeriod) {
+          resolvePeriod({ gameKey: 'trx', duration: durKey, period: prevPeriod, number });
+          lastResolvedRef.current[durKey] = prevPeriod;
+        }
+      }
+      setSecLeft(s);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [durKey, resolvePeriod]);
+
+  const history = historyByGame[`trx-${durKey}`] || [];
+  const openBet = (type, value) => {
+    if (secLeft <= 5) { toast({ title: 'Betting closed' }); return; }
+    setModal({ open:true, type, value });
+  };
+  const confirm = ({ amount, multiplier }) => {
+    const res = placeBet({ gameKey: 'trx', duration: durKey, period, type: modal.type, value: modal.value, amount, multiplier });
+    if (!res.ok) toast({ title:'Failed', description: res.error });
+    else toast({ title:'Bet placed', description: `₹${(amount*multiplier).toFixed(2)}` });
+    setModal({ open:false, type:null, value:null });
+  };
+
+  return (
+    <div>
+      <div className="game-header">
+        <button className="icon-btn" onClick={() => nav('/')}><ChevronLeft size={18}/></button>
+        <div className="title">Trx Win Go</div>
+      </div>
+      <div className="balance-pill">
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94'}}>Available balance</div>
+          <div className="amt">₹{balance.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+        </div>
+        <div className="chip" style={{background:'#fff5f5', color:'#d13c3c', fontWeight:700}}><Coins size={14}/> TRX</div>
+      </div>
+
+      <div className="duration-row">
+        {DURATIONS.map((d) => (
+          <div key={d.key} className={`duration-card ${durKey===d.key?'active':''}`} onClick={() => setDurKey(d.key)}>
+            <Clock size={18} style={{margin:'0 auto', display:'block'}}/>
+            <div className="lbl">Trx</div>
+            <div className="sub">{d.key === '30s' ? '30 sec' : d.key.replace('m',' Min')}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="timer-card">
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94'}}>Block Hash</div>
+          <div style={{fontFamily:'monospace', fontSize:12, fontWeight:700, wordBreak:'break-all', maxWidth:170}}>{hash}</div>
+        </div>
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94', textAlign:'right'}}>Time remaining</div>
+          {renderTimer(secLeft)}
+        </div>
+      </div>
+
+      <div className="color-row">
+        <div className="color-btn color-green" onClick={() => openBet('color','green')}>Green 2x</div>
+        <div className="color-btn color-violet" onClick={() => openBet('color','violet')}>Violet 4.5x</div>
+        <div className="color-btn color-red" onClick={() => openBet('color','red')}>Red 2x</div>
+      </div>
+      <div className="number-grid">
+        {[0,1,2,3,4,5,6,7,8,9].map((n) => <NumBall key={n} n={n} onClick={() => openBet('number', n)} />)}
+      </div>
+      <div className="bs-row">
+        <div className="bs-btn bs-big" onClick={() => openBet('size','big')}>Big</div>
+        <div className="bs-btn bs-small" onClick={() => openBet('size','small')}>Small</div>
+      </div>
+
+      <div className="section-title">Recent results</div>
+      <div className="hist-table">
+        <div className="hist-row head"><div>Period</div><div>Number</div><div>B/S</div><div>Color</div></div>
+        {history.slice(0,12).map((r) => (
+          <div className="hist-row" key={r.period}>
+            <div style={{fontSize:12}}>{r.period}</div>
+            <div className="hist-num" style={{color: r.number===0||r.number===5 ? '#8a3cff' : r.number%2===0 ? '#e13a3a' : '#17a75f'}}>{r.number}</div>
+            <div style={{fontWeight:700}}>{r.size}</div>
+            <div>{r.colors.map((c) => <span key={c} className="color-dot" style={{background: c==='red'?'#e13a3a':c==='green'?'#17a75f':'#8a3cff'}}/>)}</div>
+          </div>
+        ))}
+      </div>
+
+      <BetModal open={modal.open} type={modal.type} value={modal.value} gameLabel={`Trx Win Go ${durKey}`} onClose={() => setModal({open:false,type:null,value:null})} onConfirm={confirm}/>
+    </div>
+  );
+};
+
+export default TrxWinGo;

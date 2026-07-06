@@ -1,0 +1,129 @@
+/app/frontend/src/pages/FiveD.jsx
+
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, Clock } from 'lucide-react';
+import { useGame } from '../context/GameContext';
+import BetModal from '../components/BetModal';
+import { useToast } from '../hooks/use-toast';
+import { DURATIONS } from '../mock/mock';
+
+const secondsLeft = (durKey) => {
+  const d = new Date();
+  const sec = d.getSeconds();
+  if (durKey === '30s') return 30 - (sec % 30);
+  const durMin = { '1m': 1, '3m': 3, '5m': 5 }[durKey];
+  const totalSecInCycle = durMin * 60;
+  const secOfHour = d.getMinutes() * 60 + sec;
+  return totalSecInCycle - (secOfHour % totalSecInCycle);
+};
+
+const renderTimer = (secs) => {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return (
+    <div className="timer-digits">
+      <span className="timer-digit">{Math.floor(m/10)}</span>
+      <span className="timer-digit">{m%10}</span>
+      <span style={{alignSelf:'center', fontWeight:800}}>:</span>
+      <span className="timer-digit">{Math.floor(s/10)}</span>
+      <span className="timer-digit">{s%10}</span>
+    </div>
+  );
+};
+
+const genFive = () => Array.from({length:5}).map(() => Math.floor(Math.random()*10));
+
+const FiveD = () => {
+  const nav = useNavigate();
+  const { balance, placeBet } = useGame();
+  const { toast } = useToast();
+  const [durKey, setDurKey] = useState('1m');
+  const [secLeft, setSecLeft] = useState(() => secondsLeft('1m'));
+  const [pos, setPos] = useState('A');
+  const [modal, setModal] = useState({ open: false, type: null, value: null });
+  const [history, setHistory] = useState(() => Array.from({length:10}).map(() => genFive()));
+
+  useEffect(() => { setSecLeft(secondsLeft(durKey)); }, [durKey]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = secondsLeft(durKey);
+      if (s === 30 || s === 60 || s === 180 || s === 300) setHistory((h) => [genFive(), ...h].slice(0,15));
+      setSecLeft(s);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [durKey]);
+
+  const open = (type, value) => setModal({ open: true, type, value: `${pos}-${value}` });
+  const confirm = ({ amount, multiplier }) => {
+    const res = placeBet({ gameKey: '5d', duration: durKey, period: '5D-' + Date.now(), type: modal.type, value: modal.value, amount, multiplier });
+    if (!res.ok) toast({ title: 'Failed', description: res.error });
+    else toast({ title: 'Bet placed', description: `Position ${modal.value} • ₹${(amount*multiplier).toFixed(2)}` });
+    setModal({ open:false, type:null, value:null });
+  };
+
+  return (
+    <div>
+      <div className="game-header">
+        <button className="icon-btn" onClick={() => nav('/')}><ChevronLeft size={18}/></button>
+        <div className="title">5D Lottery</div>
+      </div>
+      <div className="balance-pill">
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94'}}>Available balance</div>
+          <div className="amt">₹{balance.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2})}</div>
+        </div>
+      </div>
+
+      <div className="duration-row">
+        {DURATIONS.map((d) => (
+          <div key={d.key} className={`duration-card ${durKey===d.key?'active':''}`} onClick={() => setDurKey(d.key)}>
+            <Clock size={18} style={{margin:'0 auto', display:'block'}}/>
+            <div className="lbl">5D</div>
+            <div className="sub">{d.key === '30s' ? '30 sec' : d.key.replace('m',' Min')}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="timer-card">
+        <div><div style={{fontSize:12, color:'#8a8a94'}}>Position</div>
+          <div style={{display:'flex', gap:6, marginTop:4}}>
+            {['A','B','C','D','E','Sum'].map((p) => (
+              <button key={p} onClick={() => setPos(p)} style={{padding:'4px 10px', borderRadius:8, fontWeight:700, background: pos===p ? '#d13c3c':'#f4f4f8', color: pos===p ? '#fff':'#1c1c22', fontSize:12}}>{p}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div style={{fontSize:12, color:'#8a8a94', textAlign:'right'}}>Time remaining</div>
+          {renderTimer(secLeft)}
+        </div>
+      </div>
+
+      <div className="number-grid">
+        {[0,1,2,3,4,5,6,7,8,9].map((n) => (
+          <div key={n} className="num-ball num-red" style={{background: n%2===0 ? undefined : 'radial-gradient(circle at 30% 30%, #7bf3b9, #17a75f)'}} onClick={() => open('number', n)}>{n}</div>
+        ))}
+      </div>
+      <div className="bs-row">
+        <div className="bs-btn bs-big" onClick={() => open('size', 'big')}>Big</div>
+        <div className="bs-btn bs-small" onClick={() => open('size', 'small')}>Small</div>
+      </div>
+
+      <div className="section-title">History (A B C D E)</div>
+      <div className="hist-table">
+        {history.map((h, i) => (
+          <div key={i} className="hist-row" style={{gridTemplateColumns:'1fr 3fr'}}>
+            <div>#{i+1}</div>
+            <div style={{display:'flex', gap:6}}>
+              {h.map((v, j) => <span key={j} className="result-badge" style={{background: v%2===0 ? '#e13a3a' : '#17a75f'}}>{v}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <BetModal open={modal.open} type={modal.type} value={modal.value} gameLabel={`5D ${durKey}`} onClose={() => setModal({open:false,type:null,value:null})} onConfirm={confirm}/>
+    </div>
+  );
+};
+
+export default FiveD;

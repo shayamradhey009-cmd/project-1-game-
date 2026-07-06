@@ -1,0 +1,63 @@
+/app/frontend/src/pages/Login.jsx
+
+import React, { useState } from 'react';
+import { useNavigate, Navigate } from 'react-router-dom';
+import { useGame } from '../context/GameContext';
+import { Sparkles, User, Lock } from 'lucide-react';
+
+const Login = () => {
+  const { user, login } = useGame();
+  const nav = useNavigate();
+  const [mode, setMode] = useState('signin');
+  const [name, setName] = useState('');
+  const [pass, setPass] = useState('');
+  const [err, setErr] = useState('');
+
+  if (user) return <Navigate to="/" replace />;
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!name.trim() || pass.length < 4) { setErr('Enter username and password (min 4 chars)'); return; }
+    login(name.trim());
+    nav('/');
+  };
+
+  const skip = () => { login('Guest' + Math.floor(Math.random() * 999)); nav('/'); };
+
+  return (
+    <div className="login-wrap">
+      <div className="login-card">
+        <div className="login-brand">91<span style={{color:'#f8b13c'}}>C</span>CLUB</div>
+        <p style={{textAlign:'center', color:'#7a7a86', fontSize: 13, marginTop: 2}}>Play, predict &amp; win demo credits</p>
+
+        <div style={{display:'flex', background:'#f3f3f7', borderRadius:10, padding:4, marginTop: 16}}>
+          <button onClick={() => setMode('signin')} style={{flex:1, padding:'8px 0', borderRadius:8, background: mode==='signin' ? '#fff' : 'transparent', fontWeight:700, color: mode==='signin' ? '#d13c3c':'#7a7a86'}}>Sign in</button>
+          <button onClick={() => setMode('signup')} style={{flex:1, padding:'8px 0', borderRadius:8, background: mode==='signup' ? '#fff' : 'transparent', fontWeight:700, color: mode==='signup' ? '#d13c3c':'#7a7a86'}}>Register</button>
+        </div>
+
+        <form onSubmit={submit} style={{marginTop: 16}}>
+          <label style={{fontSize:12, color:'#5a5a66', fontWeight:600}}>Username</label>
+          <div style={{position:'relative', marginTop: 4}}>
+            <User size={16} style={{position:'absolute', left:10, top:12, color:'#9a9aa5'}} />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter username" style={{width:'100%', padding:'10px 12px 10px 32px', border:'1px solid #e6e6ec', borderRadius:10, fontSize:14, outline:'none'}}/>
+          </div>
+          <label style={{fontSize:12, color:'#5a5a66', fontWeight:600, marginTop:10, display:'block'}}>Password</label>
+          <div style={{position:'relative', marginTop:4}}>
+            <Lock size={16} style={{position:'absolute', left:10, top:12, color:'#9a9aa5'}} />
+            <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Enter password" style={{width:'100%', padding:'10px 12px 10px 32px', border:'1px solid #e6e6ec', borderRadius:10, fontSize:14, outline:'none'}}/>
+          </div>
+          {err && <div style={{color:'#d13c3c', fontSize:12, marginTop:8}}>{err}</div>}
+          <button type="submit" style={{marginTop:16, width:'100%', padding:'12px 0', background:'linear-gradient(180deg,#ff6a6a,#d63838)', color:'#fff', fontWeight:700, borderRadius:12, boxShadow:'0 6px 14px rgba(214,56,56,.3)'}}>{mode==='signin' ? 'Sign in' : 'Create account'}</button>
+        </form>
+
+        <button onClick={skip} style={{marginTop: 10, width:'100%', padding:'10px 0', background:'#fff', border:'1px dashed #d13c3c', color:'#d13c3c', fontWeight:700, borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center', gap:8}}>
+          <Sparkles size={16} /> Continue as guest (₹10,000 demo)
+        </button>
+
+        <p style={{fontSize:11, color:'#8f8f9a', textAlign:'center', marginTop:12}}>Demo credits only. No real money.</p>
+      </div>
+    </div>
+  );
+};
+
+export default Login;

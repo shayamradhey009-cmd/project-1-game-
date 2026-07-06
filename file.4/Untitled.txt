@@ -1,0 +1,59 @@
+
+ 
+Now let me check the frontend logs and take a screenshot to verify.
+Action: $ sudo supervisorctl restart frontend && sleep 5 && tail -n 40 /var/log/supervisor/frontend.*.log
+Observation: frontend: stopped
+frontend: started
+==> /var/log/supervisor/frontend.err.log <==
+(node:81) [DEP_WEBPACK_COMPILATION_ASSETS] DeprecationWarning: Compilation.assets will be frozen in future, all modifications are deprecated.
+BREAKING CHANGE: No more changes should happen to Compilation.assets after sealing the Compilation.
+	Do changes to assets earlier, e. g. in Compilation.hooks.processAssets.
+	Make sure to select an appropriate stage from Compilation.PROCESS_ASSETS_STAGE_*.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:238) [DEP_WEBPACK_COMPILATION_ASSETS] DeprecationWarning: Compilation.assets will be frozen in future, all modifications are deprecated.
+BREAKING CHANGE: No more changes should happen to Compilation.assets after sealing the Compilation.
+	Do changes to assets earlier, e. g. in Compilation.hooks.processAssets.
+	Make sure to select an appropriate stage from Compilation.PROCESS_ASSETS_STAGE_*.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+==> /var/log/supervisor/frontend.out.log <==
+Compiling...
+Failed to compile.
+
+Module not found: Error: Can't resolve './pages/WinGo' in '/app/frontend/src'
+ERROR in ./src/App.js 11:0-34
+Module not found: Error: Can't resolve './pages/WinGo' in '/app/frontend/src'
+
+ERROR in ./src/App.js 12:0-28
+Module not found: Error: Can't resolve './pages/K3' in '/app/frontend/src'
+
+ERROR in ./src/App.js 13:0-34
+Module not found: Error: Can't resolve './pages/FiveD' in '/app/frontend/src'
+
+ERROR in ./src/App.js 14:0-40
+Module not found: Error: Can't resolve './pages/TrxWinGo' in '/app/frontend/src'
+
+webpack compiled with 4 errors
+Compiling...
+Compiled with warnings.
+
+[eslint] 
+src/pages/TrxWinGo.jsx
+  Line 59:137:  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+WARNING in [eslint] 
+src/pages/TrxWinGo.jsx
+  Line 59:137:  React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+
+webpack compiled with 1 warning
+yarn run v1.22.22
+$ craco start
+Attempting to bind to HOST environment variable: 0.0.0.0
+If this was unintentional, check that you haven't mistakenly set it in your shell.
+Learn more here: https://cra.link/advanced-config
+
+Starting the development server...
+Exit code: 0
